@@ -674,53 +674,88 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // -- PDF export --
+// Every answer in the guide, in screen order: the five written reflections,
+// both checklists and the window-of-tolerance zone.
 function downloadReflectionsAsPDF() {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
-  const integration1 = document.getElementById('integration-1')?.value || '';
-  const integration2 = document.getElementById('integration-2')?.value || '';
 
-  if (!integration1 && !integration2) {
+  // The PDF's built-in font covers Western letters and punctuation (curly quotes,
+  // dashes) but not emoji or arrows, which would print as garbage: drop those.
+  const clean = s => (s || '').replace(/ /g, ' ')
+    .replace(/[^\n\x20-\x7E¡-ÿŒœŠšŸŽžƒˆ˜–—‘-‚“-„†-•…‰‹›€™]/g, '')
+    .replace(/ {2,}/g, ' ').replace(/ +\n/g, '\n').trim();
+  const val = id => clean(document.getElementById(id)?.value);
+  const ticked = ids => ids.map(id => document.getElementById(id)).filter(el => el && el.checked)
+    .map(el => clean(document.querySelector('label[for="' + el.id + '"]')?.textContent));
+  const zoneEl = document.querySelector('.zone.selected');
+  const zone = zoneEl ? clean(zoneEl.querySelector('h5')?.textContent) + ': ' + clean(zoneEl.querySelector('p')?.textContent).toLowerCase() : '';
+
+  const sections = [
+    { head: 'WHAT NOW MAKES MORE SENSE', parts: [
+      { q: "What's one thing that now makes more sense about how you've been feeling or functioning?", text: val('r-1') } ] },
+    { head: "WHAT I'VE BEEN NOTICING", parts: [
+      { q: 'Experiences I checked:', list: ticked(['foggy', 'hyperv', 'rumin', 'decis', 'emot', 'fatig', 'motiv']) } ] },
+    { head: 'MY THREAT RESPONSES', parts: [
+      { q: 'Which of these (fight, flight, freeze, fawn) do you notice most often since your job loss?', text: val('r-2') } ] },
+    { head: 'MY WINDOW OF TOLERANCE', parts: [
+      { q: 'The zone I find myself in most often right now:', text: zone } ] },
+    { head: 'MY EARLY WARNING SIGNALS', parts: [
+      { q: 'What I notice in my body when stressed:', list: ticked(['heart', 'breath', 'tension', 'stomach', 'heavy', 'numb2']) },
+      { q: 'My top 3 early warning signs:', text: val('r-3') } ] },
+    { head: 'WHAT I LEARNED', parts: [
+      { q: 'The most important thing you learned about how your brain responds to trauma?', text: val('integration-1') } ] },
+    { head: "WHAT I'LL DO DIFFERENTLY", parts: [
+      { q: 'One thing you\'ll do differently now?', text: val('integration-2') } ] },
+  ].map(s => ({ head: s.head, parts: s.parts.filter(p => p.text || (p.list && p.list.length)) }))
+   .filter(s => s.parts.length);
+
+  if (!sections.length) {
     alert('Please complete at least one reflection before downloading.');
     return;
   }
 
-  const pageWidth = 210, pageHeight = 297, margin = 20;
-  let y = 20;
+  const pageWidth = 210, pageHeight = 297, margin = 20, bottom = pageHeight - 22;
+  const navy = [32, 52, 69], grey = [108, 117, 125], ink = [40, 40, 40];
+  let y = 22;
 
-  function addText(text, fontSize = 11, isBold = false) {
-    doc.setFontSize(fontSize);
-    doc.setFont(undefined, isBold ? 'bold' : 'normal');
-    const lines = doc.splitTextToSize(text, pageWidth - (2 * margin));
-    if (y + (lines.length * 7) > pageHeight - 20) { doc.addPage(); y = 20; }
-    doc.text(lines, margin, y);
-    y += lines.length * 7 + 5;
+  // Writes text line by line so a long answer carries on to the next page.
+  function write(text, size, style, color, gapAfter) {
+    doc.setFontSize(size);
+    doc.setFont('helvetica', style);
+    doc.setTextColor(...color);
+    const lh = size * 0.5;
+    doc.splitTextToSize(text, pageWidth - 2 * margin).forEach(line => {
+      if (y + lh > bottom) { doc.addPage(); y = 22; }
+      doc.text(line, margin, y);
+      y += lh;
+    });
+    y += gapAfter;
   }
 
-  doc.setFontSize(18);
-  doc.setFont(undefined, 'bold');
-  doc.text('The Brain Science of Trauma', margin, y);
-  y += 15;
+  write('The Brain Science of Trauma', 18, 'bold', navy, 2);
+  write(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), 11, 'normal', grey, 8);
 
-  doc.setFontSize(11);
-  doc.setFont(undefined, 'normal');
-  doc.text(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), margin, y);
-  y += 15;
+  sections.forEach(s => {
+    if (y > bottom - 30) { doc.addPage(); y = 22; }
+    write(s.head, 13, 'bold', navy, 1);
+    s.parts.forEach(p => {
+      write(p.q, 10, 'italic', grey, 1.5);
+      if (p.list) p.list.forEach(item => write('-  ' + item, 11, 'normal', ink, 0.5));
+      else write(p.text, 11, 'normal', ink, 0);
+      y += 3;
+    });
+    y += 4;
+  });
 
-  if (integration1) {
-    addText('WHAT I LEARNED:', 14, true);
-    addText(integration1);
-    y += 5;
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'italic');
+    doc.setTextColor(...grey);
+    doc.text('UnBroken - The Brain Science of Trauma | (c) ' + new Date().getFullYear() + ' Places to Thrive, Inc. All rights reserved.', margin, pageHeight - 12);
   }
-  if (integration2) {
-    addText('WHAT I\'LL DO DIFFERENTLY:', 14, true);
-    addText(integration2);
-  }
-
-  y = pageHeight - 20;
-  doc.setFontSize(9);
-  doc.setFont(undefined, 'italic');
-  doc.text('UnBroken - The Brain Science of Trauma | (c) ' + new Date().getFullYear() + ' Places to Thrive, Inc. All rights reserved.', margin, y);
 
   doc.save('Unbroken-BrainScience-' + new Date().toISOString().split('T')[0] + '.pdf');
 }
