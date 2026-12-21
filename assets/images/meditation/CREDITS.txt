@@ -1,0 +1,10 @@
+Meditation images (Guided Practice screen). Pixabay Content License: free to use, no credit needed.
+Each image fades in when the audio reaches the time shown.
+
+0:00  med-1-misty-lake.jpg        https://pixabay.com/photos/trees-lake-sunrise-mist-reflection-8686902/
+0:39  med-2-mist-valley.jpg       https://pixabay.com/photos/cloud-dawn-view-landscape-scenery-7890229/
+1:22  med-3-sailboat-fog.jpg      https://pixabay.com/photos/boat-sailboat-quiet-calm-silence-1992137/
+2:45  med-4-forest-sunbeams.jpg   https://pixabay.com/photos/nature-landscape-forest-trees-fog-4787987/
+3:56  med-5-still-tree.jpg        https://pixabay.com/photos/sunset-tree-water-silhouette-1373171/
+6:03  med-6-sunrise-tree.jpg      https://pixabay.com/photos/tree-sunrise-sun-sun-rays-water-8290838/
+6:41  med-7-bridge.jpg            https://pixabay.com/photos/bridge-morning-calm-lake-sunrise-4605202/
